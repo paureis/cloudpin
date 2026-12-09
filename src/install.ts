@@ -10,9 +10,13 @@ const command = (agent: AgentName) => `${MARKER} ${agent}`;
 // Cursor runs the hook only for commands matching this regex: as words, every
 // name the hook inspects (each guarded CLI, and cloudpin itself for `cloudpin
 // use` and `cloudpin switch`). Built from the providers so a new one can't be left out (#42). In any case, as a
-// Windows shell runs `CLOUDPIN.CMD` (#14), and in plain classes: Cursor's docs name no flag syntax.
+// Windows shell runs `CLOUDPIN.CMD` (#14), and in plain classes: Cursor's docs name no flag syntax. Widened, not
+// dropped (#163): quotes, a backslash or a PowerShell backtick between letters (`"cloud"pin`, `a\z`), Invoke-Expression
+// and an -EncodedCommand (any prefix, then base64) reach the hook too. A name from a variable or `a$'z'` still doesn't.
 const anyCase = (name: string) => name.replace(/[a-z]/g, (c) => `[${c}${c.toUpperCase()}]`);
-const CURSOR_MATCHER = `\\b(${[...providers.flatMap((p) => p.bins), "cloudpin"].map(anyCase).join("|")})\\b`;
+const spelled = (name: string) => [...name].map(anyCase).join("[\"'\\\\\\x60]*");
+const NAMES = [...providers.flatMap((p) => p.bins), "cloudpin", "iex", "invoke-expression"];
+const CURSOR_MATCHER = `\\b(${NAMES.map(spelled).join("|")})\\b|[-/][eE][a-zA-Z]*[\\s:]+[A-Za-z0-9+/]{16,}`;
 
 /**
  * SystemRoot, when install-hook may write the Windows form of a hook (#108):

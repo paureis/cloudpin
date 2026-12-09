@@ -37,7 +37,8 @@ cloudpin is a seatbelt, not a sandbox.
   Several Azure subscriptions can share the name "Azure subscription 1".
 - **Fail closed, and explain**: when cloudpin can't tell which account a command would use (an expired login, a
   broken token, no network), it blocks the command and says why (`src/guard.ts`, `uncertain`). A pin file it can't
-  parse also blocks every guarded command except login, logout, switch, whoami, help and version (#62, #67). Help and
+  parse also blocks every guarded command except login, logout, whoami, help and version, and a CLI's own switch
+  command run in a terminal (#62, #67, #180). Help and
   version count only where the CLI really stops on them, so `vercel deploy --prod -v` is checked (#146).
 - **Agent hooks fail closed once cloudpin is running**: an error inside the hook, or a check slower than 45 seconds,
   becomes an explicit deny (`runHook` in `src/hooks/agents.ts`), because some agents (Claude Code and Codex among
@@ -72,7 +73,10 @@ cloudpin is a seatbelt, not a sandbox.
 - **Switching is the person's decision**: `cloudpin switch` changes the active account of the CLIs, for every terminal,
   so it shows its plan and asks first unless you pass `--yes`. An agent's attempt asks the person through its hook, or
   is denied where the agent can't ask, and `--yes` doesn't change that (`src/hooks/agents.ts`). It runs each CLI's own
-  switch command without a shell, and never logs in. The MCP server has no tool that switches.
+  switch command without a shell, and never logs in. The MCP server has no tool that switches. An agent's run of a
+  CLI's own switch command (`gh auth switch`, `az account set`, `kubectl config use-context`, `supabase link`, ...)
+  asks or is denied the same way where a pin applies (`isSwitch` in `src/providers/*.ts`, #180); in a terminal it
+  runs, so a person is never locked out of fixing a mismatch.
 - **No shell of its own when spawning**: every process starts through `src/exec.ts` with arguments as a list
   (cross-spawn). An `.exe` meets no shell. A Windows `.cmd` or `.bat` goes through cmd.exe, which reads its line twice, so
   cloudpin refuses to start one when cmd.exe would act on the line (`cmdWouldAct`): the check fails closed.
@@ -94,8 +98,9 @@ These are real limits, stated so nobody relies on cloudpin for them:
 - **Which resource inside the account.** cloudpin checks the identity a command acts as and the account or project it
   lands in, not which repository, Vercel project, region or resource group it targets. `gh repo delete other/repo`
   passes if you are logged in as the pinned user. (A pinned Kubernetes namespace is the exception.)
-- **An agent that runs a CLI's own switch command.** `gh auth switch` or `az account set` is exempt, so a person is never
-  locked out of fixing a mismatch, and that holds for an agent too. `cloudpin switch` asks; those don't.
+- **An agent that switches without a switch command.** An agent's CLI switch command asks only where a pin applies, and
+  a login passes, as for a person. Editing a CLI's config file, setting a variable for later commands, or a command
+  word known only when the line runs (`az $(cat cmd)`, checked like any other command) is not asked about.
 - **A folder cloudpin can't read, from a folder with no pin file in sight.** `cd "$REPO" && az ...` from there passes,
   because cloudpin doesn't know that folder has a pin file. With one in sight, it stops as "can't tell".
 - **Text cloudpin can't read, on a line that names no guarded CLI.** `curl ... | bash`, `eval "$(cat f)"` or a bare `$c`

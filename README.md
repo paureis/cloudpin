@@ -6,6 +6,7 @@
 [![npm](https://img.shields.io/npm/v/cloudpin?color=2f81f7)](https://www.npmjs.com/package/cloudpin)
 [![Node](https://img.shields.io/node/v/cloudpin?color=2f81f7)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2f81f7)](LICENSE)
+[![Glama score](https://glama.ai/mcp/servers/paureis/cloudpin/badges/score.svg)](https://glama.ai/mcp/servers/paureis/cloudpin)
 
 Pin cloud accounts to a project, and stop any command (yours or your AI agent's) that would run on the wrong one.
 
@@ -64,9 +65,7 @@ npx cloudpin --help
 Requires Node.js 22 or later. Works on Windows, macOS and Linux. The `.cloudpin.yml` format is stable from 1.0 on
 (see Configuration), and [feedback](https://github.com/paureis/cloudpin/issues/new/choose) is very welcome.
 
-**Latest release: 1.2.3** (2026-11-05): two security fixes since 1.2.1, please upgrade. 1.2.1 (2026-10-29): agent hooks now find calls hidden by heredocs in `$( )`, run-time values,
-PowerShell syntax and wrappers such as `xargs`, `sudo`, `npx` or `cmd /c`, and gcloud checks the impersonated
-account; please upgrade. 1.2.0 (2026-10-29) was run it everywhere. A GitHub Action
+**Latest release: 1.2.3** (2026-11-05): two security fixes since 1.2.1, please upgrade. 1.2.0 (2026-10-29) was run it everywhere. A GitHub Action
 ([paureis/cloudpin-action](https://github.com/paureis/cloudpin-action)) checks the accounts before a deploy job, built
 on the new `cloudpin check --only` and `--json`; Homebrew and Scoop installs; the MCP server for every agent, listed in
 the official MCP Registry ([docs/mcp.md](docs/mcp.md)); Codex and Copilot CLI hooks that PowerShell's execution policy

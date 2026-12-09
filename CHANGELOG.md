@@ -121,7 +121,8 @@ Versions 1.0.0 to 1.2.0 are in [docs/changelog-1.0-1.2.md](docs/changelog-1.0-1.
 
 ## [1.2.3] - 2026-11-05
 
-A security fix. Please upgrade.
+A security fix. Please upgrade. Advisory:
+[GHSA-44gc-xxfx-986h](https://github.com/paureis/cloudpin/security/advisories/GHSA-44gc-xxfx-986h).
 
 ### Security
 
@@ -136,7 +137,8 @@ A security fix. Please upgrade.
 
 ## [1.2.2] - 2026-11-05
 
-A security fix for Windows. Please upgrade.
+A security fix for Windows. Please upgrade. Advisory:
+[GHSA-p299-rwp6-2467](https://github.com/paureis/cloudpin/security/advisories/GHSA-p299-rwp6-2467).
 
 ### Security
 

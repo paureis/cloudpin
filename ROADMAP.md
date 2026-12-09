@@ -14,7 +14,7 @@ issues it ships. Open an [issue](https://github.com/paureis/cloudpin/issues) to 
 - Anything that misses its release moves to the next one, with the reason in its issue.
 - Once new features slow down, cloudpin moves to maintenance: a release when there is something worth releasing.
 
-## 1.3.0: Fix it, see it (release 2026-12-03)
+## 1.3.0: Fix it, see it (release 2026-12-24; moved from 2026-12-03, its items weren't done)
 
 - **`cloudpin switch`** ([#14](https://github.com/paureis/cloudpin/issues/14)): done. Moves every CLI to the pinned
   accounts in one go, after one confirmation; an agent's attempt asks you first.

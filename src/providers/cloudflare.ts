@@ -1,9 +1,11 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve as resolvePath } from "node:path";
-import { commandWords, flagValue, hasAnyFlag, hasBareFlag } from "../args.js";
+import { commandWords, flagValue, hasAnyFlag, hasBareFlag, switchWords, yargsHelp } from "../args.js";
 import type { ProviderDef, Resolution } from "../types.js";
 import { DOTENV_VARS, envFileArgs, wranglerDotenv } from "./wrangler-dotenv.js";
-import { accountCacheFile, bindingFolder, commandProfile, envCredentials, profileCacheInputs, profileNote } from "./wrangler-profiles.js";
+import {
+  WRANGLER_SWITCH, accountCacheFile, bindingFolder, commandProfile, envCredentials, profileCacheInputs, profileNote,
+} from "./wrangler-profiles.js";
 
 // Sources: github.com/cloudflare/workers-sdk (packages/workers-auth/src/core/factory.ts
 // getActiveAccountId and getOrSelectAccountId; packages/workers-utils/src/config/
@@ -152,28 +154,6 @@ function configAccount(path: string, envName: string | undefined): { account?: s
   return { account: ids.top, where };
 }
 
-/**
- * Whether yargs turns help on (#153). Wrangler declares `.help("help").alias("h", "help")`, a boolean
- * (packages/wrangler/src/index.ts). yargs-parser 21.1.1 (yargs 17.7.2) takes a "true" or "false" right
- * after a boolean flag as its value, reads `--no-help` as off, and keeps the last one. Any other way
- * of writing it (`--help=true`, `-xh`) counts as off here: the command is then checked, the safe side.
- */
-function yargsHelp(args: string[]): boolean {
-  let on = false;
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!;
-    if (arg === "--") break;
-    if (arg === "--help" || arg === "-h") {
-      const next = args[i + 1];
-      on = next !== "false";
-      if (next === "true" || next === "false") i++;
-    } else if (/^--(no-)?h(elp)?(=|$)/.test(arg) || /^-[^-=]*h/.test(arg)) {
-      on = false;
-    }
-  }
-  return on;
-}
-
 /** The project-local account cache Wrangler writes after picking an account (config-cache.ts). */
 function cachedAccount(start: string, env: NodeJS.ProcessEnv, file: string): { id: string; name?: string } | undefined {
   // Wrangler chooses one folder (workers-utils config-cache.ts getCacheFolder)
@@ -236,6 +216,8 @@ export const cloudflare: ProviderDef<"cloudflare"> = {
     if (LOCAL_BY_DEFAULT.has(words.slice(0, 2).join(" "))) return !hasAnyFlag(args, ["--remote", "--preview"]);
     return false;
   },
+
+  isSwitch: (args) => !yargsHelp(args) && switchWords(commandWords(args, VALUE_FLAGS), WRANGLER_SWITCH),
 
   async resolve({ args, env: commandEnv, cwd, platform }, exec): Promise<Resolution> {
     if (hasAnyFlag(args, ["--temporary"])) {

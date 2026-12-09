@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { flagValue, hasBareFlag, hasPflagHelp, leadingWords } from "../args.js";
+import { flagValue, hasBareFlag, hasPflagHelp, leadingWords, switchWords } from "../args.js";
 import { appData, home } from "../paths.js";
 import type { ProviderDef } from "../types.js";
 
@@ -23,6 +23,9 @@ const NOT_HELP = new Set(["exec"]);
 const H_NOT_HELP = new Set(["repo create", "repo new", "repo edit", "config get", "config list", "config set"]);
 // gh exits 4 when a command needs authentication (`gh help exit-codes`).
 const EXIT_AUTH_REQUIRED = 4;
+// The switch is `gh auth switch` ("Switch the active account for a GitHub host", `gh auth switch --help`, gh 2.88);
+// the rest of `gh auth` (`gh auth --help`) logs in or out, or reads.
+const SWITCH = { auth: new Set(["login", "logout", "refresh", "setup-git", "status", "token"]) };
 const TOKEN_VARS = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
 
 export const github: ProviderDef<"github"> = {
@@ -62,6 +65,11 @@ export const github: ProviderDef<"github"> = {
     return hasPflagHelp(args, ["-h"]) && !H_NOT_HELP.has(`${first} ${second}`);
   },
 
+  // Words are every non-flag argument: a flag's value read as a word asks rather than passes. Under `gh auth`, -h
+  // is --hostname, so only --help is help there.
+  isSwitch(args) {
+    return !hasPflagHelp(args, ["--help"]) && switchWords(args.filter((a) => !a.startsWith("-")), SWITCH);
+  },
   async resolve({ args, env }, exec) {
     const host = flagValue(args, ["--hostname"]) ?? env.GH_HOST ?? DEFAULT_HOST;
     // Asking the API (instead of reading gh's config) means GH_TOKEN,

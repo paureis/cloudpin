@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { commandWords, flagValue, hasBareFlag } from "../args.js";
+import { commandWords, flagValue, hasBareFlag, switchWords } from "../args.js";
 import { home } from "../paths.js";
 import type { ProviderDef } from "../types.js";
 
@@ -8,6 +8,11 @@ const EXEMPT_COMMANDS = new Set(["login", "logout", "version", "upgrade"]);
 const EXEMPT_ACCOUNT_SUBCOMMANDS = new Set(["set", "show", "list", "clear"]);
 // Global arguments that take a value (`az <command> --help`, "Global Arguments"), plus --subscription.
 const GLOBAL_VALUE_FLAGS = new Set(["--output", "-o", "--query", "--subscription"]);
+// The switch is `account set` ("Set a subscription to be the current active subscription", `az account --help`,
+// azure-cli 2.x); the rest of the group, the extension's alias, subscription and tenant groups too, doesn't switch.
+const SWITCH = {
+  account: new Set(["clear", "get-access-token", "list", "list-locations", "show", "lock", "management-group", "alias", "subscription", "tenant"]),
+};
 
 export const azure: ProviderDef<"azure"> = {
   name: "azure",
@@ -37,6 +42,10 @@ export const azure: ProviderDef<"azure"> = {
     if (first === undefined) return false;
     if (EXEMPT_COMMANDS.has(first)) return true;
     return first === "account" && second !== undefined && EXEMPT_ACCOUNT_SUBCOMMANDS.has(second);
+  },
+
+  isSwitch(args) {
+    return !hasBareFlag(args, ["--help", "-h"]) && switchWords(commandWords(args, GLOBAL_VALUE_FLAGS), SWITCH);
   },
 
   async resolve({ args, env }, exec) {

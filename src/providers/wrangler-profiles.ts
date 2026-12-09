@@ -15,6 +15,13 @@ import { join, sep } from "node:path";
 //   (packages/workers-auth/src/core/factory.ts getAccountCacheFileName).
 // - `wrangler whoami` refuses --profile and reports the folder's profile (packages/wrangler/src/user/commands.ts).
 
+/**
+ * Wrangler's switch commands (#180): `wrangler auth activate` and `deactivate` change a folder's profile binding, and
+ * `delete` drops a profile and its bindings, so later commands there use another login (the profiles page above).
+ * `create` only logs in and `list` only reads.
+ */
+export const WRANGLER_SWITCH = { auth: new Set(["create", "list"]) };
+
 /** The profile a command uses, and what decided it. */
 export interface WranglerProfile {
   name: string;

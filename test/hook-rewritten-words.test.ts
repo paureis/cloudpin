@@ -127,6 +127,8 @@ describe("bash: a glob in a word that picks the account or Vercel's folder (#163
     // A variable set on the line is globbed when bash splits it (bash(1), Pathname Expansion).
     "D='su*'; vercel deploy $D",
     "P='oth*'; aws s3 ls --profile $P",
+    // A glob as the command runs a file only bash finds, like a bare $c.
+    "*; az group list",
   ])("can't tell for %j", async (cmd) => {
     sent.length = 0;
     const { decision: d, reason } = await decision(cmd);

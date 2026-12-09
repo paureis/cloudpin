@@ -102,3 +102,16 @@ export function formatConfirm(
       ].join("\n");
   }
 }
+
+/**
+ * The question for an agent's run of a CLI's own switch command (#180), or the refusal for an agent whose hook
+ * cannot ask: which account the work is for is the person's call, as for `cloudpin switch`.
+ */
+export function formatSwitchAsk(verdict: Extract<Verdict, { action: "ask" }>, argv: string[], mode: "agent-ask" | "agent-deny"): string {
+  const what =
+    `cloudpin: \`${displayCommand(argv)}\` is ${argv[0]}'s own switch command: it changes which account, project or ` +
+    `cluster its later commands use, in every terminal and not just this one (this folder is pinned in ${verdict.configPath})`;
+  return mode === "agent-ask"
+    ? `${what}. Which account the work is for is your call, so it needs your OK.`
+    : `${what}.\n  This agent's hook cannot ask the user to confirm, so cloudpin blocks it.\n  Do not work around this; ask the user to run it themselves.`;
+}

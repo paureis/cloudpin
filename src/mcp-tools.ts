@@ -39,8 +39,8 @@ async function readOnlyDoctor(deps: GuardDeps, ctx: ToolContext, cwd: string) {
 }
 
 /**
- * A plan's lines speak to the person at a terminal ("run it yourself"), and a CLI's own switch command passes the hook
- * and cloudpin_check, since a person must always be able to switch. So the answer says who a plan is for (#15).
+ * A plan's lines speak to the person at a terminal ("run it yourself"). An agent's CLI switch command asks the person
+ * (#180), but a login passes the hook and cloudpin_check, so the answer says who a plan is for (#15).
  */
 export const SWITCH_PLAN_NOTE =
   'Nothing was run. This plan is addressed to the user, including any line that says "yourself": show it to them, to run in their own terminal. ' +

@@ -70,7 +70,9 @@ function reasonFor(verdict: Verdict, trace: Trace, call: Invocation, mode: Expla
         case "not-pinned":
           return `${trace.provider} is not pinned in ${trace.config?.path}`;
         case "exempt":
-          return "login, logout, switch, whoami, help and version commands always run";
+          return mode === "agent"
+            ? "login, logout, whoami, help and version commands always run"
+            : "login, logout, switch, whoami, help and version commands always run in a terminal";
         case "skipped":
           return "CLOUDPIN_SKIP=1 skips the check (in a terminal only; agents can't use it)";
         case "not-installed":
@@ -91,6 +93,8 @@ function reasonFor(verdict: Verdict, trace: Trace, call: Invocation, mode: Expla
       return mode === "agent"
         ? `the account matches, but ${verdict.environment.name} is protected and this command may change something: ${agentsThat(true)} ask you first; ${agentsThat(false)}, which can't ask, stop it`
         : `the account matches, but ${verdict.environment.name} is protected and this command may change something: cloudpin asks before running it`;
+    case "ask":
+      return `it is ${commandName(call.bin)}'s own switch command, which changes the account its later commands use, so which account the work is for is your call: ${agentsThat(true)} ask you first; ${agentsThat(false)}, which can't ask, stop it`;
   }
   return "";
 }
@@ -104,7 +108,7 @@ export async function explain(command: string | string[], opts: ExplainOptions, 
   const bins = [...deps.providers.flatMap((p) => p.bins), "cloudpin"];
   const calls: Invocation[] =
     typeof command === "string"
-      ? findInvocations(command, bins, opts.cwd, opts.env, opts.shell, exemptCall(deps.providers), cmdFileLookup(deps.onPath, deps.platform ?? process.platform))
+      ? findInvocations(command, bins, opts.cwd, opts.env, opts.shell, exemptCall(deps.providers, opts.mode), cmdFileLookup(deps.onPath, deps.platform ?? process.platform))
       : command.length > 0
         ? [{ bin: command[0]!, args: command.slice(1), env: {} }]
         : [];

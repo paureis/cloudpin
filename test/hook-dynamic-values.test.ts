@@ -168,9 +168,10 @@ describe("agent hook: an account flag whose value is known only when the command
     // Exempt commands stay exempt.
     "az login --tenant $(cat tenant.txt)",
     "az account show --subscription $(cat sub.txt)",
-    "kubectl config use-context $(cat ctx)",
+    "kubectl config view --context $(cat ctx)",
     "aws configure get region --profile $P",
-    "gcloud config set project $(cat p)",
+    // A CLI's own switch command asks instead (#180, test/switch-commands.test.ts).
+    "gcloud config set compute/region $(cat r)",
     "vercel whoami --scope $(cat t)",
     "az group list --subscription $(cat sub.txt) --help",
   ])("allows %j", async (cmd) => {

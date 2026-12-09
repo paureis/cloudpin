@@ -1,3 +1,4 @@
+import { globsValue } from "./rewritten-words.js";
 import type { Expansion } from "./shell-tokens.js";
 import { DYNAMIC_WORD, DYNAMIC_WORDS } from "./types.js";
 
@@ -57,6 +58,8 @@ export function expandWord(value: string, expansions: readonly Expansion[], quot
     } else {
       known.split(IFS).forEach((piece, k) => {
         if (k > 0) end();
+        // bash globs a value it splits too (#163).
+        if (prefix === undefined && globsValue(piece)) prefix = text;
         append(piece);
       });
     }

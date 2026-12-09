@@ -102,7 +102,13 @@ These are real limits, stated so nobody relies on cloudpin for them:
   could run anything, and nothing on the line says which CLI to stop, so it passes. Once the line names one, that one
   stops, except for a lone `$c` before a pipe or in `if ($c)`, which is how PowerShell writes a value and is read as one.
 - **A name Cursor's hook filter can't see.** Cursor runs the hook only when its text matcher finds a guarded name on the
-  line, so `"cloud"pin` or `-EncodedCommand <base64>` never reach cloudpin there. Other agents have no such filter.
+  line. The matcher allows quotes, a backslash, a PowerShell backtick or a cmd caret between letters (`"cloud"pin`,
+  `a\z`) and also fires on `iex`, `Invoke-Expression` and an encoded-command flag followed by 16 or more base64
+  characters, but a name built from a variable, `a$'z'`, `$'\x61z'`, `& ('a'+'z')` or an encoded command of 5 characters
+  or fewer never reaches cloudpin there. Other agents have no such filter.
+- **A glob that matches a flag.** A glob or brace list where a guarded call reads its account or Vercel's folder stops
+  as "can't tell", but a glob in a plain argument (`kubectl apply -f *`) passes, even if a file there is named like a
+  flag (`--context=other`). Bash's `extglob` patterns are not read, and globs on a PowerShell line are not judged.
 - **A command cloudpin doesn't guard.** Only the CLIs above are checked. A cloud SDK called from a program, `curl` to a
   cloud API, a Terraform run, or an agent's MCP tools for a cloud provider (which never go through the shell hook) act
   on whatever credentials they find.

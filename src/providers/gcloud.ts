@@ -21,15 +21,18 @@ const IDENTITY_FLAGS = ["--account", "--project", "--configuration"];
 // `config configurations` command but list and describe, since create activates the new one by default ("--activate
 // ... Enabled by default"). `init` sets the account and project of a configuration it activates. `auth
 // activate-service-account` makes the key's account the active one; read as a switch, since unlike `auth login` it
-// takes no person in a browser. Other `config` commands read, or set properties that pick no account.
+// takes no person in a browser. So does `auth login ACCOUNT` for an account already logged in: "these credentials will
+// be re-used" and it is "set to active without rerunning the flow" (reference/auth/login), unless --force or
+// --no-activate. Other `config` commands read, or set properties that pick no account.
 const CONFIG_READS = new Set(["list", "get", "get-value", "virtualenv"]);
 const CONFIGURATION_READS = new Set(["list", "describe"]);
 const IDENTITY_PROPERTY = /^(?:(?:core\/)?(?:account|project)|auth\/.*)$/;
 
-function switches([first, second, third]: string[]): boolean {
+function switches([first, second, third]: string[], args: string[]): boolean {
   if (first === undefined) return false;
   if (first === "init") return true;
   if (second === undefined) return false;
+  if (first === "auth" && second === "login") return third !== undefined && !hasBareFlag(args, ["--force", "--no-activate"]);
   if (first === "auth") return second === "activate-service-account" || isDynamic(second);
   if (first !== "config") return false;
   if (isDynamic(second)) return true;
@@ -88,7 +91,7 @@ export const gcloud: ProviderDef<"gcloud"> = {
     return EXEMPT_COMMANDS.has(first);
   },
 
-  isSwitch: (args) => !hasBareFlag(args, ["--help", "-h"]) && switches(commandWords(args, GLOBAL_VALUE_FLAGS)),
+  isSwitch: (args) => !hasBareFlag(args, ["--help", "-h"]) && switches(commandWords(args, GLOBAL_VALUE_FLAGS), args),
 
   async resolve({ args, env }, exec): Promise<Resolution> {
     // `gcloud config list` given the same flags and env reports the account

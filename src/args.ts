@@ -122,7 +122,8 @@ export function yargsHelp(args: string[]): boolean {
 /**
  * Whether a command's words name the CLI's own switch command (#180), from `groups`: each group's word and the
  * subcommands under it that don't switch, or null for a word that switches on its own (`supabase link`). Under a
- * group any other subcommand counts, so a word read wrong asks rather than passes; the group alone is its help. A
+ * group any other subcommand counts, so a word read wrong never passes as exempt (guard asks only for an exempt
+ * command, and checks the account of any other); the group alone is its help. A
  * subcommand known only when the command runs counts too. A group word known only then doesn't: the command is
  * checked like any other, and a folder word there is can't tell (#147). Help flags are the caller's.
  */

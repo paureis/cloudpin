@@ -48,11 +48,11 @@ Versions 1.0.0 to 1.2.0 are in [docs/changelog-1.0-1.2.md](docs/changelog-1.0-1.
 - An agent's run of a CLI's own switch command now asks you first, as `cloudpin switch` does (agents whose hooks can't ask
   are told to ask you to run it), wherever a pin applies and however the line spells it: `az account set`, `gh auth
   switch`, `gcloud config set account|project` (and `auth/` properties), `gcloud config configurations
-  activate|create|delete|rename`, `gcloud init`, `gcloud auth activate-service-account`, `kubectl config
-  use-context|set-context|set-cluster|set-credentials|set|unset`, `aws configure set`, `vercel switch`, `vercel teams
-  switch|change`, `supabase link` and `wrangler auth activate|deactivate|delete`. `cloudpin explain` and the MCP
-  `cloudpin_check` answer `ask` for it. In a terminal those commands still run, and logins, logouts, help and
-  version pass everywhere (#180).
+  activate|create|delete|rename`, `gcloud init`, `gcloud auth activate-service-account`, `gcloud auth login <account>`
+  (it reuses a stored login without `--force`), `kubectl config use-context|set-context|set-cluster|set-credentials|
+  set|unset`, `aws configure set`, `vercel switch`, `vercel teams switch|change`, `supabase link` and `wrangler auth
+  activate|deactivate|delete`. `cloudpin explain` and the MCP `cloudpin_check` answer `ask` for it. In a terminal those
+  commands still run, and other logins, logouts, help and version pass everywhere (#180).
 - An agent's `cloudpin switch` on a line that sets a variable able to run code, or `PATH`, is refused (see 1.2.3), and the
   rule reads every form the line reader follows, such as `set -a` and `Set-Item env:X`.
 - On Windows, cmd.exe reads the arguments of a `.cmd` or `.bat` CLI (az, npm's shims) again, so in PowerShell

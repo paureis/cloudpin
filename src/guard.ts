@@ -76,9 +76,12 @@ export function foldEnvNames(env: NodeJS.ProcessEnv, platform: NodeJS.Platform):
   return { env: out, conflicts };
 }
 
-/** Whether an agent's call is the CLI's own switch command, which asks the person (#180); a terminal's never is. */
+/**
+ * Whether an agent's call is the CLI's own switch command, which asks the person (#180); a terminal's never is. Only
+ * an exempt one asks: a command the account check would read (`az account bogus`) keeps that check.
+ */
 const asksSwitch = (provider: ProviderDef, args: string[], name: string, mode: GuardRequest["mode"]): boolean =>
-  mode === "agent" && (provider.isSwitch?.(args, name) ?? false);
+  mode === "agent" && (provider.isSwitch?.(args, name) ?? false) && provider.isExempt(args, name);
 
 /** Whether a call of `name` is one that never acts on an account and runs unasked, for the line reader (#163, #180). */
 export const exemptCall = (providers: ProviderDef[], mode: GuardRequest["mode"]) => (name: string, args: string[]): boolean => {

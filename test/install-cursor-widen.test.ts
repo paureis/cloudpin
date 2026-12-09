@@ -23,6 +23,9 @@ describe("Cursor's matcher, widened (#163)", () => {
     `pwsh -e ${ENCODED}`,
     `pwsh -ec ${ENCODED}`,
     `powershell /EncodedCommand ${ENCODED}`,
+    `powershell -enc "${ENCODED}"`,
+    `pwsh -EncodedCommand '${ENCODED}'`,
+    "cmd /c a^z group list",
     "iex $cmd",
     "IEX ('a'+'z')",
     "'x' | Invoke-Expression",
@@ -38,7 +41,8 @@ describe("Cursor's matcher, widened (#163)", () => {
     },
   );
 
-  it.each(["a$'z' group list", "$'\\x61z' group list", "& ('a'+'z') group list"])("documented miss: %j", (line) => {
+  // The last one: a payload under 16 base64 characters (a command of up to 5 characters, such as "gh").
+  it.each(["a$'z' group list", "$'\\x61z' group list", "& ('a'+'z') group list", `pwsh -enc ${Buffer.from("gh", "utf16le").toString("base64")}`])("documented miss: %j", (line) => {
     expect(matcher().test(line)).toBe(false);
   });
 

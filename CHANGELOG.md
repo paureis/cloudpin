@@ -65,8 +65,8 @@ Versions 1.0.0 to 1.2.0 are in [docs/changelog-1.0-1.2.md](docs/changelog-1.0-1.
   `gh --hostname=gh*` could reach the CLI as words cloudpin never checked. A brace list anywhere in a guarded call,
   and a glob in a word that picks the account or Vercel's folder (also from an unquoted variable), are now
   "can't tell" when a pin is in play; `kubectl apply -f *.yaml` and `jsonpath={.items[*]}` still pass. Cursor's
-  hook matcher now also sees names with quotes, a backslash or a backtick between letters, `iex`,
-  `Invoke-Expression` and `-EncodedCommand`; run `cloudpin install-hook cursor` again to update it (#163).
+  hook matcher now also sees names with quotes, a backslash, a backtick or a caret between letters, `iex`,
+  `Invoke-Expression` and `-EncodedCommand` with a payload of 16 or more base64 characters; run `cloudpin install-hook cursor` again to update it (#163).
 - A call after `cd -- x`, `pushd x` or `Set-Location x` was checked against the wrong pin file. Each spelling is now
   followed, and a folder cloudpin can't read in advance (`cd "$(...)"`) stops later calls as "can't tell" when a pin
   file is in sight (#163).

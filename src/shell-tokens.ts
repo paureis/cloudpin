@@ -1,4 +1,5 @@
 import { isStream, redirection } from "./redirections.js";
+import { rewrittenAt } from "./rewritten-words.js";
 import { DYNAMIC_WORD, DYNAMIC_WORDS } from "./types.js";
 
 /**
@@ -352,6 +353,10 @@ function scan(input: string, from: number, nested: boolean, seen: Map<number, Sc
     } else {
       inWord = true;
       if (c !== "$" || (n = readParameter(i, false)) === -1) {
+        // A brace list or a glob, which bash rewrites (#163); not `dynamic`, as an assignment's value isn't rewritten.
+        // A command word's glob is left alone: there it is mostly a case pattern, `*)`.
+        const kind = rewrittenAt(input, i);
+        if (kind === "brace" || (kind === "glob" && tokens.findLast((t) => t.kind === "word" || t.kind === "op")?.kind === "word")) expansions.push({ at: word.length, length: 1, spread: kind === "brace" });
         word += c;
         i++;
       } else i = n;

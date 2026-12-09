@@ -4,7 +4,7 @@ const CANT_TELL = "so cloudpin can't tell which account this command would use";
 
 /** Why, when an argument known only when the command runs names the folder whose link picks the account (#147). */
 export const DYNAMIC_FOLDER = {
-  problem: `the folder this command acts on is only known when the command runs ($(...), backticks or a variable not set earlier in the line), ${CANT_TELL}`,
+  problem: `the folder this command acts on is only known when the command runs ($(...), backticks, a glob or a variable not set earlier in the line), ${CANT_TELL}`,
   fix: "give the folder a literal value, or run the command yourself",
 };
 
@@ -38,7 +38,7 @@ export const cmdReread = (what: string) => ({
  */
 export function dynamicTarget(args: readonly string[], targetFlags: readonly string[]): { problem: string; fix: string } | undefined {
   const value = (flag: string) => ({
-    problem: `the value of ${flag} is only known when the command runs ($(...), backticks or a variable not set earlier in the line), ${CANT_TELL}`,
+    problem: `the value of ${flag} is only known when the command runs ($(...), backticks, a glob or a variable not set earlier in the line), ${CANT_TELL}`,
     fix: `give ${flag} a literal value, or run the command yourself`,
   });
   for (let i = 0; i < args.length; i++) {
@@ -46,7 +46,7 @@ export function dynamicTarget(args: readonly string[], targetFlags: readonly str
     if (arg === "--") break;
     if (arg.includes(DYNAMIC_WORDS)) {
       return {
-        problem: `the command has words only known when it runs (an unquoted variable not set earlier in the line, "$@", input xargs adds, or a wrapper, alias, pipe into a shell or command string cloudpin can't read), which could be flags that pick the account, ${CANT_TELL}`,
+        problem: `the command has words only known when it runs (an unquoted variable not set earlier in the line, "$@", a brace list such as {a,b}, input xargs adds, or a wrapper, alias, pipe into a shell or command string cloudpin can't read), which could be flags that pick the account, ${CANT_TELL}`,
         fix: "quote a variable if it is one value, give it a literal value, write the call out, or run the command yourself",
       };
     }

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve as resolvePath, sep } from "node:path";
-import { flagValue } from "../args.js";
+import { flagValue, switchWords } from "../args.js";
 import { DYNAMIC_FOLDER } from "../dynamic-args.js";
 import { home } from "../paths.js";
 import type { Exec, ProviderDef, Resolution } from "../types.js";
@@ -20,6 +20,11 @@ const EXEMPT_COMMANDS = new Set(["login", "logout", "switch", "whoami", "help", 
 // subcommand is the word after the one typed (`switch` itself runs teams switch).
 const TEAMS_COMMANDS = new Set(["teams", "team"]);
 const EXEMPT_TEAMS_SUBCOMMANDS = new Set(["ls", "list", "switch", "change"]);
+
+// The switch commands (#180): `vercel switch` (vercel.com/docs/cli/switch), `teams switch` and `teams change`. The
+// teams subcommands listed here read or change a team, not which one is current.
+const TEAMS_SAFE = new Set(["ls", "list", "add", "create", "invite"]);
+const SWITCH = { switch: null, teams: TEAMS_SAFE, team: TEAMS_SAFE };
 
 export interface Team {
   id: string;
@@ -241,6 +246,11 @@ export const vercel: ProviderDef<"vercel"> = {
     if (EXEMPT_COMMANDS.has(command)) return true;
     if (TEAMS_COMMANDS.has(command) && sub !== undefined && EXEMPT_TEAMS_SUBCOMMANDS.has(sub)) return true;
     return parsed.flags.has("--help") && HELP_COMMANDS.has(command);
+  },
+
+  isSwitch(args) {
+    const parsed = mainParse(args);
+    return parsed !== undefined && !parsed.flags.has("--help") && switchWords(parsed.positionals, SWITCH);
   },
 
   async resolve({ args: typed, env, cwd }, exec) {

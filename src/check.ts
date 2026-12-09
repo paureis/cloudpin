@@ -104,8 +104,8 @@ export async function runCheck(
     const verdict = await guard({ bin, args: [], env, cwd, mode: "agent" }, deps, trace);
     if (verdict.action === "allow" && verdict.reason === "not-installed") {
       providers.push({ provider: name, status: "not-installed", problems: [notInstalled(bin)] });
-    } else if (verdict.action === "allow" || verdict.action === "confirm") {
-      // "confirm" means the account matches on a protected environment.
+    } else if (verdict.action !== "block") {
+      // "confirm" means the account matches on a protected environment; "ask" never comes from a check's empty args.
       providers.push({ provider: name, status: "match", problems: [] });
     } else {
       const status: CheckStatus = verdict.uncertain

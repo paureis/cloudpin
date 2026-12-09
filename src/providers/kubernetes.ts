@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { parse, YAMLParseError } from "yaml";
-import { hasBareFlag, hasPflagHelp } from "../args.js";
+import { hasBareFlag, hasPflagHelp, switchWords } from "../args.js";
 import { home } from "../paths.js";
 import type { ProviderDef, Resolution } from "../types.js";
 import { commandWords, splitShortGroups } from "./kubernetes-args.js";
@@ -22,6 +22,14 @@ const ALL_NAMESPACES = "(all namespaces)";
 // plus `version`, which cloudpin always lets through. `explain` and
 // `api-resources` ask the server, so they are guarded (and read-only).
 const KUBECTL_EXEMPT = new Set(["config", "version", "help", "completion", "kustomize", "plugin", "options", "kuberc"]);
+// kubectl's switch commands (#180): `config use-context` (alias `use`) and the set/unset commands that change the
+// current context or what a context points at (`kubectl config --help`). helm has none: it reads kubectl's.
+const KUBECTL_SWITCH = {
+  config: new Set([
+    "current-context", "get-contexts", "get-clusters", "get-users", "view", "delete-cluster", "delete-context",
+    "delete-user", "rename-context",
+  ]),
+};
 const HELM_EXEMPT = new Set([
   "create", "dependency", "dep", "env", "lint", "package", "plugin", "pull", "fetch", "push", "registry",
   "repo", "search", "show", "inspect", "template", "verify", "version", "help", "completion",
@@ -292,6 +300,13 @@ export const kubernetes: ProviderDef<"kubernetes"> = {
     if (hasPflagHelp(args, ["--help", "-h"]) && helpStops(args, bin, first)) return true;
     if (first === undefined) return hasBareFlag(args, ["--version"]);
     return (bin === "helm" ? HELM_EXEMPT : KUBECTL_EXEMPT).has(first);
+  },
+
+  isSwitch(args, bin) {
+    if (bin === "helm") return false;
+    const words = commandWords(args);
+    if (hasPflagHelp(args, ["--help", "-h"]) && helpStops(args, bin, words[0])) return false;
+    return switchWords(words, KUBECTL_SWITCH);
   },
 
   async resolve({ args, env, bin }) {

@@ -1,3 +1,5 @@
+import { isDynamic } from "./word-expansion.js";
+
 /**
  * Reads a flag's value from an argument list, supporting `--flag value`,
  * `--flag=value`, `-f value` and, when `shortEquals` is on, `-f=value`. The
@@ -93,4 +95,42 @@ export function hasPflagHelp(args: string[], names: string[]): boolean {
 
 export function hasAnyFlag(args: string[], names: string[]): boolean {
   return args.some((a) => names.includes(a) || names.some((n) => a.startsWith(`${n}=`)));
+}
+
+/**
+ * Whether yargs turns help on (#153). Wrangler declares `.help("help").alias("h", "help")`, a boolean
+ * (packages/wrangler/src/index.ts). yargs-parser 21.1.1 (yargs 17.7.2) takes a "true" or "false" right
+ * after a boolean flag as its value, reads `--no-help` as off, and keeps the last one. Any other way
+ * of writing it (`--help=true`, `-xh`) counts as off here: the command is then checked, the safe side.
+ */
+export function yargsHelp(args: string[]): boolean {
+  let on = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]!;
+    if (arg === "--") break;
+    if (arg === "--help" || arg === "-h") {
+      const next = args[i + 1];
+      on = next !== "false";
+      if (next === "true" || next === "false") i++;
+    } else if (/^--(no-)?h(elp)?(=|$)/.test(arg) || /^-[^-=]*h/.test(arg)) {
+      on = false;
+    }
+  }
+  return on;
+}
+
+/**
+ * Whether a command's words name the CLI's own switch command (#180), from `groups`: each group's word and the
+ * subcommands under it that don't switch, or null for a word that switches on its own (`supabase link`). Under a
+ * group any other subcommand counts, so a word read wrong never passes as exempt (guard asks only for an exempt
+ * command, and checks the account of any other); the group alone is its help. A
+ * subcommand known only when the command runs counts too. A group word known only then doesn't: the command is
+ * checked like any other, and a folder word there is can't tell (#147). Help flags are the caller's.
+ */
+export function switchWords(words: string[], groups: Record<string, ReadonlySet<string> | null>): boolean {
+  const [group, sub] = words;
+  if (group === undefined) return false;
+  const safe = Object.hasOwn(groups, group) ? groups[group] : undefined;
+  if (safe === undefined) return false;
+  return safe === null || (sub !== undefined && (isDynamic(sub) || !safe.has(sub)));
 }

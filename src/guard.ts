@@ -76,9 +76,18 @@ export function foldEnvNames(env: NodeJS.ProcessEnv, platform: NodeJS.Platform):
   return { env: out, conflicts };
 }
 
-/** Whether a call of `name` is one that never acts on an account, for the line reader (#163). */
-export const exemptCall = (providers: ProviderDef[]) => (name: string, args: string[]): boolean =>
-  providers.find((p) => p.bins.includes(name))?.isExempt(args, name) ?? false;
+/**
+ * Whether an agent's call is the CLI's own switch command, which asks the person (#180); a terminal's never is. Only
+ * an exempt one asks: a command the account check would read (`az account bogus`) keeps that check.
+ */
+const asksSwitch = (provider: ProviderDef, args: string[], name: string, mode: GuardRequest["mode"]): boolean =>
+  mode === "agent" && (provider.isSwitch?.(args, name) ?? false) && provider.isExempt(args, name);
+
+/** Whether a call of `name` is one that never acts on an account and runs unasked, for the line reader (#163, #180). */
+export const exemptCall = (providers: ProviderDef[], mode: GuardRequest["mode"]) => (name: string, args: string[]): boolean => {
+  const provider = providers.find((p) => p.bins.includes(name));
+  return provider !== undefined && provider.isExempt(args, name) && !asksSwitch(provider, args, name, mode);
+};
 
 /** False only when `onPath` is given and finds none of the provider's commands. */
 export function installed(provider: ProviderDef, env: NodeJS.ProcessEnv, onPath?: GuardDeps["onPath"]): boolean {
@@ -114,6 +123,13 @@ export type Verdict =
       provider: Provider;
       configPath: string;
       environment: ActiveEnvironment;
+    }
+  | {
+      /** An agent ran the CLI's own switch command (#180): which account the work is for is the person's call. */
+      action: "ask";
+      provider: Provider;
+      configPath: string;
+      environment?: ActiveEnvironment;
     };
 
 /** Normalises "C:\\x\\GH.EXE" or "/usr/bin/az" to "gh" / "az". */
@@ -146,12 +162,15 @@ export async function guard(req: GuardRequest, deps: GuardDeps, trace: Trace = {
   // (#136; envFor keeps an agent from setting those in any spelling).
   const platform = deps.platform ?? process.platform;
   const folded = foldEnvNames(req.env, platform);
+  // An agent's switch is not exempt: it asks once the checks that stop any call have passed (#180).
+  const asks = asksSwitch(provider, req.args, name, req.mode);
+  const exempt = !asks && provider.isExempt(req.args, name);
 
   // No folder, so no pin file to apply. With one in sight of the last folder the line knew, by the same search,
   // the call stops: that one, or another where it goes, may pin it. With none, cloudpin does nothing, as anywhere
   // else with no pin file (owner decision, #163). One it can't read counts as in sight, as for any call (#62).
   if (req.cwd === UNKNOWN_FOLDER) {
-    if (provider.isExempt(req.args, name)) return { action: "allow", reason: "exempt" };
+    if (exempt) return { action: "allow", reason: "exempt" };
     if (req.mode === "shell" && folded.env.CLOUDPIN_SKIP === "1") return { action: "allow", reason: "skipped" };
     if (req.knownCwd !== undefined && !pinFileInSight(req.knownCwd, folded.env, deps)) return { action: "allow", reason: "no-config" };
     return { action: "block", uncertain: true, provider: provider.name, problems: [UNKNOWN_CWD.problem], fix: UNKNOWN_CWD.fix };
@@ -165,7 +184,7 @@ export async function guard(req: GuardRequest, deps: GuardDeps, trace: Trace = {
     // commands (login, whoami, help, ...) never act on an account, and are
     // what a person needs to investigate, so they still run (#62).
     if (err instanceof ConfigError) {
-      if (provider.isExempt(req.args, name)) return { action: "allow", reason: "exempt" };
+      if (exempt) return { action: "allow", reason: "exempt" };
       return { action: "block", provider: provider.name, problems: [`invalid config: ${err.message}`] };
     }
     throw err;
@@ -176,7 +195,7 @@ export async function guard(req: GuardRequest, deps: GuardDeps, trace: Trace = {
   const pin = config.pins[provider.name];
   if (!pin) return { action: "allow", reason: "not-pinned" };
   trace.pin = pin as Record<string, string>;
-  if (provider.isExempt(req.args, name)) return { action: "allow", reason: "exempt" };
+  if (exempt) return { action: "allow", reason: "exempt" };
   if (req.mode === "shell" && folded.env.CLOUDPIN_SKIP === "1") return { action: "allow", reason: "skipped" };
 
   const base = {
@@ -234,6 +253,7 @@ export async function guard(req: GuardRequest, deps: GuardDeps, trace: Trace = {
       fix: `set ${conflict[0]} in one spelling only`,
     };
   }
+  if (asks) return { ...base, action: "ask" };
   // Other unknown values don't decide the account; the CLI's identity check runs without them.
   const known = Object.fromEntries(Object.entries(folded.env).filter(([, v]) => v !== UNKNOWN_VALUE));
   const env = req.before ? withHooksPath(known, foldEnvNames(req.before, platform).env, platform) : known;

@@ -18,10 +18,11 @@ on a block stop and tell you the reason and the fix, never work around it.
 
 ### A switch plan is for you to run
 
-`cloudpin_switch_plan` tells the agent to show you the plan and never run its commands itself. That is advice: a CLI's
-own switch command (`gh auth switch`, `az account set`) is never blocked, so that you can always switch, which means
-neither the hook nor `cloudpin_check` stops an agent that runs one anyway. The plan adds no new way to do that; a
-blocked command's fix already names the switch command.
+`cloudpin_switch_plan` tells the agent to show you the plan and never run its commands itself. The hook backs that up: an
+agent's run of a CLI's own switch command (`gh auth switch`, `az account set`) asks you first, or is denied where its
+hook can't ask, and `cloudpin_check` answers `ask` for it (#180). A login passes both, and in your terminal every
+switch runs, so you can always switch. The plan adds no new way to switch; a blocked command's fix already names the
+switch command.
 
 A plan's commands hold the IDs from your pin file in full, because they have to run, plus the names they need from your
 setup: the Vercel team's slug, a kube context, an AWS profile. Account IDs the active login reported are shortened, as

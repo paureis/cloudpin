@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { commandWords, flagValue, hasBareFlag } from "../args.js";
 import { appData, home } from "../paths.js";
 import type { ProviderDef, Resolution } from "../types.js";
+import { isDynamic } from "../word-expansion.js";
 
 // Setup and housekeeping groups: logins, local config, SDK components, docs.
 const EXEMPT_COMMANDS = new Set(["auth", "config", "init", "version", "info", "help", "topic", "components"]);
@@ -15,6 +16,31 @@ const GLOBAL_VALUE_FLAGS = new Set([
 // CLOUDSDK_CORE_PROJECT, CLOUDSDK_ACTIVE_CONFIG_NAME, CLOUDSDK_CONFIG)
 // reaches gcloud unchanged.
 const IDENTITY_FLAGS = ["--account", "--project", "--configuration"];
+// The switch commands (#180), from docs.cloud.google.com/sdk/gcloud/reference/config and its pages: `config set` or
+// `unset` of the account, the project or an auth/ property (`gcloud topic configurations`), and every
+// `config configurations` command but list and describe, since create activates the new one by default ("--activate
+// ... Enabled by default"). `init` sets the account and project of a configuration it activates. `auth
+// activate-service-account` makes the key's account the active one; read as a switch, since unlike `auth login` it
+// takes no person in a browser. So does `auth login ACCOUNT` for an account already logged in: "these credentials will
+// be re-used" and it is "set to active without rerunning the flow" (reference/auth/login), unless --force or
+// --no-activate. Other `config` commands read, or set properties that pick no account.
+const CONFIG_READS = new Set(["list", "get", "get-value", "virtualenv"]);
+const CONFIGURATION_READS = new Set(["list", "describe"]);
+const IDENTITY_PROPERTY = /^(?:(?:core\/)?(?:account|project)|auth\/.*)$/;
+
+function switches([first, second, third]: string[], args: string[]): boolean {
+  if (first === undefined) return false;
+  if (first === "init") return true;
+  if (second === undefined) return false;
+  if (first === "auth" && second === "login") return third !== undefined && !hasBareFlag(args, ["--force", "--no-activate"]);
+  if (first === "auth") return second === "activate-service-account" || isDynamic(second);
+  if (first !== "config") return false;
+  if (isDynamic(second)) return true;
+  if (second === "configurations") return third !== undefined && (isDynamic(third) || !CONFIGURATION_READS.has(third));
+  if (second === "set" || second === "unset") return third === undefined || isDynamic(third) || IDENTITY_PROPERTY.test(third);
+  return !CONFIG_READS.has(second);
+}
+
 // Labels on an identity that isn't the active account (#165).
 export const IMPERSONATED = "impersonated";
 const ACCESS_TOKEN = "access token";
@@ -64,6 +90,8 @@ export const gcloud: ProviderDef<"gcloud"> = {
     if (first === undefined) return hasBareFlag(args, ["--version", "-v"]);
     return EXEMPT_COMMANDS.has(first);
   },
+
+  isSwitch: (args) => !hasBareFlag(args, ["--help", "-h"]) && switches(commandWords(args, GLOBAL_VALUE_FLAGS), args),
 
   async resolve({ args, env }, exec): Promise<Resolution> {
     // `gcloud config list` given the same flags and env reports the account

@@ -102,12 +102,17 @@ describe("guard: vercel on a protected environment (#148)", () => {
   });
 
   // #146 fixed these false blocks; a wrong team proves the command is exempt, not matched.
-  it.each(["-dv", "-dh", "--api https://api.example.com whoami", "teams change", "team switch"])(
+  it.each(["-dv", "-dh", "--api https://api.example.com whoami"])(
     "allows vercel %s as exempt",
     async (cmd) => {
       expect(await check(cmd, "team_side")).toEqual({ action: "allow", reason: "exempt" });
     },
   );
+
+  // Exempt in a terminal, but vercel's own switch command: an agent's asks (#180).
+  it.each(["teams change", "team switch"])("asks before an agent's vercel %s", async (cmd) => {
+    expect(await check(cmd, "team_side")).toEqual({ action: "ask", provider: "vercel", configPath: "/repo/.cloudpin.yml", environment: production });
+  });
 });
 
 /** Links `dir` (created if missing) to a project of team `org`. */

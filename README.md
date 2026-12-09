@@ -210,8 +210,8 @@ account unchecked. Built to Wrangler's source and docs, not yet run against a re
 - **Can't tell** (an expired login, a broken token, no network): the command is stopped too, and cloudpin says so
   plainly, with the CLI's own reason and the command that shows what's wrong.
 
-Logging in, logging out, switching accounts, `--help` and `--version` are never blocked (where a CLI would still
-run the command, as `vercel deploy -v` does, the command is checked). A folder without a
+Logging in, logging out, switching accounts (an agent's switch asks you), `--help` and `--version` are never
+blocked (where a CLI would still run the command, as `vercel deploy -v` does, the command is checked). A folder without a
 `.cloudpin.yml` is never affected. Monorepos work: the nearest `.cloudpin.yml` above the current folder wins.
 
 ## Environments
@@ -298,8 +298,9 @@ cloudpin install-hook claude
 The hook goes into the project's agent settings (`--user` for your personal settings). cloudpin shows the file before
 writing it, keeps a backup, and `uninstall-hook` removes only its own entry. When a command is blocked, the agent is
 told why and asked to check with you. Agents can't use `CLOUDPIN_SKIP` or `CLOUDPIN_CONFIRM`, can't pick an
-environment by setting `CLOUDPIN_ENV` in their own command, and need your OK to run `cloudpin use` or
-`cloudpin switch` (with `--yes` too; agents whose hooks can't ask are told to ask you to run it).
+environment by setting `CLOUDPIN_ENV` in their own command, and need your OK to run `cloudpin use`,
+`cloudpin switch` or a CLI's own switch command (with `--yes` too; agents whose hooks can't ask are told to ask
+you to run it).
 
 | Agent | Settings file | Status |
 |---|---|---|

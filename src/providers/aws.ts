@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { commandWords, flagValue, hasBareFlag } from "../args.js";
+import { commandWords, flagValue, hasBareFlag, switchWords } from "../args.js";
 import { home } from "../paths.js";
 import type { ProviderDef } from "../types.js";
 
@@ -9,6 +9,12 @@ const GLOBAL_VALUE_FLAGS = new Set([
   "--ca-bundle", "--cli-binary-format", "--cli-connect-timeout", "--cli-error-format", "--cli-read-timeout",
   "--color", "--endpoint-url", "--output", "--profile", "--query", "--region",
 ]);
+// The switch is `aws configure set` ("Set a configuration value", `aws configure help`, aws-cli 2.34): it can change
+// a profile's keys, role or SSO session. Bare `aws configure` and `configure sso` are logins, the rest read or
+// add profiles. `aws configure set help` is its help; with more words, "help" is a value.
+const SWITCH = {
+  configure: new Set(["get", "list", "list-profiles", "export-credentials", "sso", "sso-session", "import", "mfa-login", "add-model", "help"]),
+};
 // aws exits 253 when no credentials can be found (observed with empty
 // config files: "NoCredentials: Unable to locate credentials").
 const EXIT_NO_CREDENTIALS = 253;
@@ -41,6 +47,12 @@ export const aws: ProviderDef<"aws"> = {
     if (EXEMPT_COMMANDS.has(first) || words.at(-1) === "help") return true;
     if (first === "sso") return second === "login" || second === "logout";
     return first === "sts" && second === "get-caller-identity";
+  },
+
+  isSwitch(args) {
+    if (hasBareFlag(args, ["--version"])) return false;
+    const words = commandWords(args, GLOBAL_VALUE_FLAGS);
+    return !(words.length === 3 && words[2] === "help") && switchWords(words, SWITCH);
   },
 
   async resolve({ args, env }, exec) {

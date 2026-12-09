@@ -26,7 +26,7 @@ switch accounts yourself. Switching is the user's call, because only they know w
 may suggest they run `cloudpin switch`, which shows its plan and asks them before switching anything.
 
 On a mismatch, show the user the plan from `cloudpin_switch_plan`. Its commands are for them to run: never run them
-yourself, even when nothing stops you.
+yourself, even when nothing stops you (a CLI's own switch command asks the user first, a login doesn't).
 
 ## If cloudpin seems not to be guarding
 

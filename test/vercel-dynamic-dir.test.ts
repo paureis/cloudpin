@@ -180,12 +180,16 @@ describe("a word only known when it runs that isn't the folder still passes (#16
     expect(await line(command, tree("team_side"))).toMatchObject({ action: "block", problems: [expect.stringContaining('linked project: belongs to team "team_side"')] });
   });
 
-  it.each(['vercel deploy "$D" --help', 'vercel pull "$D" -h', 'vercel whoami "$D"', 'vercel switch "$D"', 'vercel login "$D"', 'vercel teams ls "$D"'])(
+  it.each(['vercel deploy "$D" --help', 'vercel pull "$D" -h', 'vercel whoami "$D"', 'vercel logout "$D"', 'vercel login "$D"', 'vercel teams ls "$D"'])(
     "%s stays exempt",
     async (command) => {
       expect(await line(command, tree())).toEqual({ action: "allow", reason: "exempt" });
     },
   );
+
+  it("vercel switch \"$D\" is vercel's own switch command, so an agent's asks (#180)", async () => {
+    expect(await line('vercel switch "$D"', tree())).toMatchObject({ action: "ask", provider: "vercel" });
+  });
 
   it.each([
     ['vercel deploy --token "$T"', "--token"],

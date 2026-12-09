@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
-import { commandWords, flagValue, hasBareFlag } from "../args.js";
+import { commandWords, flagValue, hasBareFlag, switchWords } from "../args.js";
 import { home } from "../paths.js";
 import type { ProviderDef } from "../types.js";
 
@@ -125,6 +125,10 @@ export const supabase: ProviderDef<"supabase"> = {
     if (boolFlag(args, "--local")) return true;
     return LOCAL_BY_DEFAULT.has(pair) && !boolFlag(args, "--linked");
   },
+
+  // The switch is `supabase link` (#180): it writes the project later commands in this folder use (commands/link
+  // SIDE_EFFECTS.md). `unlink` only forgets it, so later commands fail rather than reach another project.
+  isSwitch: (args) => !hasBareFlag(args, ["--help", "-h", "--version", "-v"]) && switchWords(commandWords(args, VALUE_FLAGS), { link: null }),
 
   async resolve({ args, env, cwd }, exec) {
     if (flagValue(args, ["--db-url"]) !== undefined) {

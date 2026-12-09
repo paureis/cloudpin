@@ -57,8 +57,14 @@ export interface ProviderDef<P extends Provider = Provider> {
   name: P;
   /** Executable names this provider guards. */
   bins: string[];
-  /** Commands always allowed: login, logout, switch, whoami, version, help. */
+  /** Commands that never act on an account: login, logout, switch, whoami, version, help. */
   isExempt(args: string[], bin?: string): boolean;
+  /**
+   * The CLI's own switch command (#180): one that changes which account, project, team or cluster its later
+   * commands use. In a terminal it runs like any exempt command; an agent's asks the person, since which account
+   * the work is for is theirs to decide. Never true for help. A provider without it has no switch command.
+   */
+  isSwitch?(args: string[], bin?: string): boolean;
   /** Resolves who the command in `ctx` will act as. */
   resolve(ctx: CommandContext, exec: Exec): Promise<Resolution>;
   /** Compares pinned fields to the identity; returns one line per mismatch. */

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { cmdFileLookup } from "../cmd-reread.js";
-import { formatBlock, formatConfirm, maskArgv } from "../format.js";
+import { formatBlock, formatConfirm, formatSwitchAsk, maskArgv } from "../format.js";
 import { commandName, exemptCall, foldEnvNames, guard, type GuardDeps } from "../guard.js";
 import { codeVarsSet, lineMovedPath } from "../line-code-env.js";
 import { type Dialect, findInvocations, type Invocation } from "../shellwords.js";
@@ -321,7 +321,7 @@ function agentCalls(call: AgentCall, bins: string[], env: NodeJS.ProcessEnv, pla
   const shells: Dialect[] = call.shell ? [call.shell] : platform === "win32" ? ["bash", "powershell"] : ["bash"];
   const seen = new Set<string>();
   return shells
-    .flatMap((shell) => findInvocations(call.command, bins, call.cwd, env, shell, exemptCall(deps.providers), cmdFileLookup(deps.onPath, platform)))
+    .flatMap((shell) => findInvocations(call.command, bins, call.cwd, env, shell, exemptCall(deps.providers, "agent"), cmdFileLookup(deps.onPath, platform)))
     .filter((inv) => !seen.has(JSON.stringify(inv)) && seen.add(JSON.stringify(inv)));
 }
 
@@ -377,6 +377,8 @@ async function checkCommand(
         ask: formatConfirm(verdict, argv, "agent-ask"),
         deny: formatConfirm(verdict, argv, "agent-deny"),
       });
+    } else if (verdict.action === "ask") {
+      confirmations.push({ ask: formatSwitchAsk(verdict, argv, "agent-ask"), deny: formatSwitchAsk(verdict, argv, "agent-deny") });
     }
   }
   if (blocks.length > 0) return agent.deny([...blocks, ...confirmations.map((c) => c.deny)].join("\n\n"));

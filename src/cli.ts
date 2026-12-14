@@ -302,7 +302,7 @@ async function hookSetup(action: "install" | "uninstall", agent: string | undefi
         console.log("cloudpin: the cloudpin plugin already guards Claude Code here; uninstall the plugin first if you want the settings hook instead.");
         return 0;
       }
-      const plan = planInstall(name, existing, windowsRoot(process.env, process.platform));
+      const plan = planInstall(name, existing, windowsRoot(process.env, process.platform), process.platform === "win32");
       if (plan.alreadyInstalled) {
         console.log(`cloudpin: the ${name} hook is already in ${path}`);
         return 0;

@@ -108,14 +108,44 @@ export function installedHooks(read: (path: string) => string | null, cwd: strin
 
 // Antigravity's hooks.json maps hook names to events, so cloudpin owns one named entry.
 const ANTIGRAVITY_HOOK = "cloudpin";
-const antigravityEntry = () => ({
+/**
+ * Antigravity's hook command on Windows (#110). Antigravity CLI 1.5.0 runs it as
+ * `cmd /c "<command>"` in the folder holding hooks.json and doesn't set
+ * NoDefaultCurrentDirectoryInExePath, so cmd.exe would find a cloudpin.cmd
+ * planted in `.agents` before the real one. No space before `&&`: cmd's `set`
+ * keeps a trailing space in the value. A POSIX shell reads `set ...` as setting
+ * a positional parameter, so a committed file still works on Linux and macOS.
+ */
+const antigravityWindows = `set NoDefaultCurrentDirectoryInExePath=1&& ${command("antigravity")}`;
+const antigravityEntry = (windows: boolean) => ({
   PreToolUse: [
     {
       matcher: "run_command|manage_task",
-      hooks: [{ type: "command", command: command("antigravity"), timeout: 60 }],
+      hooks: [{ type: "command", command: windows ? antigravityWindows : command("antigravity"), timeout: 60 }],
     },
   ],
 });
+
+/** Sets the Windows form on cloudpin's bare Antigravity hook commands; true if any changed. */
+function updateAntigravityCommand(settings: Json): boolean {
+  let changed = false;
+  for (const hook of Object.values(settings)) {
+    if (!hook || typeof hook !== "object" || !mentionsCloudpin(hook)) continue;
+    for (const groups of Object.values(hook as Json)) {
+      if (!Array.isArray(groups)) continue;
+      for (const group of groups as Json[]) {
+        if (!Array.isArray(group?.hooks)) continue;
+        for (const h of group.hooks as Json[]) {
+          if (h?.command === command("antigravity")) {
+            h.command = antigravityWindows;
+            changed = true;
+          }
+        }
+      }
+    }
+  }
+  return changed;
+}
 
 type Json = Record<string, unknown>;
 
@@ -142,8 +172,8 @@ const render = (value: Json) => `${JSON.stringify(value, null, 2)}\n`;
  * agent ignores (docs.github.com, Copilot hooks reference). Gemini CLI has no
  * such field (CommandHookConfig, packages/core/src/hooks/types.ts, v0.64.0),
  * and Claude Code (Git Bash, which sets NoDefaultCurrentDirectoryInExePath
- * itself), Cursor (PowerShell with -ExecutionPolicy Bypass) and Antigravity
- * (shell not documented) keep the bare command.
+ * itself) and Cursor (PowerShell with -ExecutionPolicy Bypass) keep the bare
+ * command. Antigravity has one command for every platform: see antigravityWindows.
  */
 function layout(agent: AgentName, root: string | null = null): { event: string; entry: Json; version?: number } {
   const cmd = command(agent);
@@ -193,17 +223,24 @@ function layout(agent: AgentName, root: string | null = null): { event: string; 
  * `root` is windowsRoot() for the machine running install-hook: on Windows a
  * bare Codex or Copilot entry is upgraded in place to the Windows form, while
  * without it (macOS, Linux) an entry already in the Windows form is kept, so a
- * teammate's re-run of a committed file changes nothing.
+ * teammate's re-run of a committed file changes nothing. `windows` (the
+ * machine is win32, whatever SystemRoot is) does the same for Antigravity's
+ * command, which needs no SystemRoot (#110).
  */
 export function planInstall(
   agent: AgentName,
   existing: string | null,
   root: string | null = null,
+  windows: boolean = root !== null,
 ): { content: string; alreadyInstalled: boolean } {
   const settings = parse(existing);
   if (agent === "antigravity") {
-    if (Object.values(settings).some(mentionsCloudpin)) return { content: existing!, alreadyInstalled: true };
-    settings[ANTIGRAVITY_HOOK] = antigravityEntry();
+    if (Object.values(settings).some(mentionsCloudpin)) {
+      return windows && updateAntigravityCommand(settings)
+        ? { content: render(settings), alreadyInstalled: false }
+        : { content: existing!, alreadyInstalled: true };
+    }
+    settings[ANTIGRAVITY_HOOK] = antigravityEntry(windows);
     return { content: render(settings), alreadyInstalled: false };
   }
   if (existing !== null && existing.includes(command(agent))) {

@@ -181,7 +181,7 @@ function hookChecks(d: DoctorDeps): Check[] {
       let current: boolean;
       let windowsOnly = false;
       try {
-        current = planInstall(agent, content, root).alreadyInstalled;
+        current = planInstall(agent, content, root, d.platform === "win32").alreadyInstalled;
         // Current everywhere but Windows: it lacks the Windows form (#108).
         windowsOnly = !current && planInstall(agent, content).alreadyInstalled;
       } catch {
@@ -202,10 +202,12 @@ function hookChecks(d: DoctorDeps): Check[] {
               level: "warn",
               title: `${where}: out of date in ${file}`,
               detail: windowsOnly
-                ? [
-                    "on Windows it doesn't use the command this version writes, which starts cloudpin through cmd.exe so that no PowerShell execution policy can stop it",
-                    ...(agent === "codex" ? ["Codex runs a changed hook only after you review it again in /hooks"] : []),
-                  ]
+                ? agent === "antigravity"
+                  ? ["on Windows it doesn't set NoDefaultCurrentDirectoryInExePath, so a cloudpin.cmd in the hook's folder would run in place of cloudpin"]
+                  : [
+                      "on Windows it doesn't use the command this version writes, which starts cloudpin through cmd.exe so that no PowerShell execution policy can stop it",
+                      ...(agent === "codex" ? ["Codex runs a changed hook only after you review it again in /hooks"] : []),
+                    ]
                 : ["an older cloudpin wrote it; it may miss commands this version checks"],
               fix: install,
             },

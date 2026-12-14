@@ -170,6 +170,50 @@ describe("antigravity (#80)", () => {
     expect(planUninstall("antigravity", planInstall("antigravity", null).content)).toEqual({ found: true, content: null });
     expect(planUninstall("antigravity", JSON.stringify(theirs))).toMatchObject({ found: false });
   });
+
+  describe("on Windows (#110)", () => {
+    // Antigravity runs a hook as cmd /c "<command>" in the folder holding hooks.json and doesn't set
+    // NoDefaultCurrentDirectoryInExePath, so a cloudpin.cmd planted there would run instead.
+    const PREFIXED = "set NoDefaultCurrentDirectoryInExePath=1&& cloudpin hook antigravity";
+    const BARE = "cloudpin hook antigravity";
+    const commands = (content: string) =>
+      Object.values(JSON.parse(content) as Record<string, { PreToolUse?: { hooks: { command: string }[] }[] }>).flatMap(
+        (hook) => (hook.PreToolUse ?? []).flatMap((group) => group.hooks.map((h) => h.command)),
+      );
+
+    it("writes the prefixed command on win32, whatever SystemRoot is, and the bare one elsewhere", () => {
+      expect(commands(planInstall("antigravity", null, "C:\\Windows", true).content)).toEqual([PREFIXED]);
+      expect(commands(planInstall("antigravity", null, windowsRoot({}, "win32"), true).content)).toEqual([PREFIXED]);
+      expect(commands(planInstall("antigravity", null).content)).toEqual([BARE]);
+      expect(commands(planInstall("antigravity", null, null, false).content)).toEqual([BARE]);
+    });
+
+    it("upgrades a bare entry in place on win32, keeps the user's hooks, and is then idempotent", () => {
+      const bare = planInstall("antigravity", JSON.stringify(theirs));
+      const plan = planInstall("antigravity", bare.content, null, true);
+      expect(plan.alreadyInstalled).toBe(false);
+      expect(JSON.parse(plan.content)).toEqual(JSON.parse(planInstall("antigravity", JSON.stringify(theirs), null, true).content));
+      expect(commands(plan.content)).toEqual([PREFIXED]);
+      expect(JSON.parse(plan.content)["my-linter"]).toEqual(theirs["my-linter"]);
+      expect(planInstall("antigravity", plan.content, null, true)).toEqual({ content: plan.content, alreadyInstalled: true });
+    });
+
+    it("keeps a prefixed entry off Windows (a teammate's re-run of a committed file changes nothing)", () => {
+      const win = planInstall("antigravity", null, null, true).content;
+      expect(win).toContain("NoDefaultCurrentDirectoryInExePath"); // control: this is the prefixed form
+      expect(planInstall("antigravity", win)).toEqual({ content: win, alreadyInstalled: true });
+    });
+
+    it("is recognised by status and removed by uninstall-hook in either form", () => {
+      const env = { HOME };
+      for (const windows of [false, true]) {
+        const content = planInstall("antigravity", null, null, windows).content;
+        const read = (p: string) => (p === hookFile("antigravity", "user", ROOT, env) ? content : null);
+        expect(installedHooks(read, ROOT, env)).toEqual(["antigravity (personal)"]);
+        expect(planUninstall("antigravity", content)).toEqual({ found: true, content: null });
+      }
+    });
+  });
 });
 
 describe("planUninstall", () => {
@@ -243,7 +287,7 @@ describe("planInstall on Windows (#108)", () => {
     });
   });
 
-  it.each(["claude", "gemini", "cursor", "antigravity"] as const)("leaves %s bare", (agent) => {
+  it.each(["claude", "gemini", "cursor"] as const)("leaves %s bare", (agent) => {
     expect(planInstall(agent, null, WIN).content).toBe(planInstall(agent, null).content);
   });
 

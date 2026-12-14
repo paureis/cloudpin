@@ -84,6 +84,10 @@ Versions 1.0.0 to 1.2.0 are in [docs/changelog-1.0-1.2.md](docs/changelog-1.0-1.
   the command line (#134): `--token`, kubectl's `--token` and `--password`, helm's `--kube-token` and the other
   credential flags are masked, as in cloudpin's own block messages, also inside `cmd /c`, `powershell -Command` and
   `-EncodedCommand`. The verdict is still worked out from the real values.
+- Windows: Antigravity runs a hook through cmd.exe from the folder holding its `hooks.json`, so a `cloudpin.cmd` placed
+  in `.agents` ran instead of cloudpin. On Windows, `cloudpin install-hook antigravity` now writes
+  `set NoDefaultCurrentDirectoryInExePath=1&& cloudpin hook antigravity`, which still runs in a teammate's shell on
+  Linux or macOS; run it again to update an existing hook, which `cloudpin doctor` calls out of date (#110).
 
 ### Fixed
 

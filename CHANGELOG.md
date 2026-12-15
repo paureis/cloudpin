@@ -88,6 +88,9 @@ Versions 1.0.0 to 1.2.0 are in [docs/changelog-1.0-1.2.md](docs/changelog-1.0-1.
   in `.agents` ran instead of cloudpin. On Windows, `cloudpin install-hook antigravity` now writes
   `set NoDefaultCurrentDirectoryInExePath=1&& cloudpin hook antigravity`, which still runs in a teammate's shell on
   Linux or macOS; run it again to update an existing hook, which `cloudpin doctor` calls out of date (#110).
+- cross-spawn 7.0.6 to 7.1.1, for three Windows advisories on how it escapes the arguments of a `.cmd` or `.bat`:
+  GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f. cloudpin already refused the arguments they
+  concern, before starting the CLI, and spawns each CLI by its full path; that check stays (#196).
 
 ### Fixed
 

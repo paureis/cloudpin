@@ -5,8 +5,9 @@ import { cachedExec } from "../src/cache.js";
 import { cmdWouldAct, realExec, runInherited } from "../src/exec.js";
 import { tempDir } from "./tmp.js";
 
-// cross-spawn sends a .cmd or .bat through cmd.exe, and its escaping does not survive every reading of that line. Each
-// expectation here was measured on Windows with printers shaped like the real az.cmd (an IF ( ) block) and npm's cmd-shim.
+// cross-spawn sends a .cmd or .bat through cmd.exe, and up to 7.0.6 its escaping did not survive every reading of that
+// line (7.1.1 fixed that; see cmdWouldAct in src/exec.ts). Each expectation here was measured on Windows with printers
+// shaped like the real az.cmd (an IF ( ) block) and npm's cmd-shim.
 
 const AZ = "C:\\bin\\az.cmd";
 const win = (args: string[], env: NodeJS.ProcessEnv = {}, file = AZ) => cmdWouldAct(file, args, env, "win32");

@@ -44,20 +44,26 @@ export function childEnv(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = pro
 
 /**
  * What cmd.exe would act on if `file` were spawned with `args`, as a kind of character and never a value. cross-spawn
- * runs everything but a .com or .exe through cmd.exe (its lib/parse.js) and escapes each argument for that one reading.
- * A .cmd or .bat reads its `%*` a second time, without the carets, and the program then parses the line by other rules.
- * What follows was measured on printers shaped like the real az.cmd and npm's cmd-shim; only these change what arrives:
+ * runs everything but a .com or .exe through cmd.exe (its lib/parse.js). A .cmd or .bat reads its `%*` a second time,
+ * and the program then parses the line by other rules. What follows was measured with cross-spawn 7.0.6, which escaped
+ * each argument with carets for the first reading only, on printers shaped like the real az.cmd and npm's cmd-shim:
  *
- * - each word goes in double quotes and its own `"` becomes `\"`, but `\"` still toggles for cmd.exe, so & | < > ^ and
- *   ) can end up outside the quotes (`)` closes az.cmd's `IF ( )`). The count carries into the next word. A `"` that
- *   leaves none of them outside arrives intact, which is what keeps JMESPath such as `[?a=="b c"]` working;
+ * - each word went in double quotes and its own `"` became `\"`, but `\"` still toggles for cmd.exe, so & | < > ^ and
+ *   ) could end up outside the quotes (`)` closes az.cmd's `IF ( )`). The count carried into the next word. A `"` that
+ *   leaves none of them outside arrived intact, which is what keeps JMESPath such as `[?a=="b c"]` working;
  * - a line break cuts the line, or is dropped, in any .cmd;
- * - two or more backslashes before a `"` or at the end of a word are miscounted by cross-spawn, so the word changes or
- *   takes in the flags after it;
- * - `%NAME:a=b%` expands in the first reading, before any quote counts, with NAME's text unescaped (also built-in names
- *   no environment shows: CD, CMDCMDLINE). Plain `%NAME%` stays literal only because its closing `%` gets a caret, which
- *   makes the name `NAME^`, so it expands if a variable is named that;
+ * - two or more backslashes before a `"` or at the end of a word were miscounted, so the word changed or took in the
+ *   flags after it;
+ * - `%NAME:a=b%` expanded in the first reading, before any quote counts, with NAME's text unescaped (also built-in
+ *   names no environment shows: CD, CMDCMDLINE). Plain `%NAME%` stayed literal only because its closing `%` got a
+ *   caret, which makes the name `NAME^`, so it expanded if a variable was named that;
  * - npm's cmd-shim expands COMSPEC and PATHEXT without quotes.
+ *
+ * cross-spawn 7.1.1 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) quotes a .cmd or .bat's arguments
+ * for both readings, doubles `"` and backslash runs correctly, and turns `%` into `%%cd:~,%`: the same printers
+ * receive the quote, backslash and `%` cases above intact. The check stays as defense in depth, and for the two
+ * cases 7.1.1 does not settle: a line break, which it rejects by throwing from spawn instead of a refusal, and the
+ * shim's own COMSPEC and PATHEXT.
  */
 export function cmdWouldAct(file: string, args: readonly string[], env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string | undefined {
   if (platform !== "win32" || /\.(?:com|exe)$/i.test(file)) return undefined;
@@ -85,8 +91,8 @@ const refusal = (what: string) =>
 
 /**
  * Runs a CLI without a shell of its own. On Windows cross-spawn sends a .cmd shim (az, vercel) through cmd.exe, escaping
- * each argument, and that holds for a value from the user's command line (a --hostname, a --scope) unless `cmdWouldAct`
- * finds something it would not hold for. Such a call fails without running anything, so the check fails closed.
+ * each argument, and a value from the user's command line (a --hostname, a --scope) reaches it only when `cmdWouldAct`
+ * finds nothing cmd.exe would act on. Otherwise the call fails without running anything, so the check fails closed.
  */
 export const realExec: Exec = (bin, args, env) =>
   new Promise((resolve) => {

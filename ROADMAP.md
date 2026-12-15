@@ -59,6 +59,8 @@ issues it ships. Open an [issue](https://github.com/paureis/cloudpin/issues) to 
   `.bat` CLI is read again by cmd.exe, so an unquoted `&`, `|`, `<`, `>`, `^` or `)`, a newline or `%NAME%` there is "can't tell".
 - **A CLI's own switch command** ([#180](https://github.com/paureis/cloudpin/issues/180)): an agent asks the person
   before running one, since which account the work is for is their call.
+- **cross-spawn 7.1.1** ([#196](https://github.com/paureis/cloudpin/issues/196)): three Windows advisories cover 7.0.6;
+  cloudpin already refused the arguments they concern, so this is defense in depth.
 
 ## 1.4.0: Beyond parsing (release 2027-01-14)
 
